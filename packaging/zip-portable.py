@@ -5,7 +5,7 @@ import zipfile
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 stage = os.path.join(root, "artifacts", "stage")
-out = os.path.join(root, "artifacts", "XuanfuTodo-v0.1.0-x64.zip")
+out = os.path.join(root, "artifacts", "XuanfuTodo-v0.1.1-x64.zip")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 if os.path.exists(out):
     os.remove(out)

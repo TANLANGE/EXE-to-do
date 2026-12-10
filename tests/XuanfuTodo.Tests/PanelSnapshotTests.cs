@@ -79,7 +79,14 @@ public class PanelSnapshotTests
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             frame!.Save(dest);
             Assert.True(new FileInfo(dest).Length > 20_000);
-            Assert.True(CountVividPixels(dest) > 80, "霓虹色带没有画出来");
+            Assert.True(CountVividPixels(dest) > 400, "霓虹边框没有铺开");
+            var hues = CountHues(dest);
+            Assert.True(hues.Red > 20, "缺少赤/红");
+            Assert.True(hues.Orange > 20, "缺少橙");
+            Assert.True(hues.Green > 20, "缺少绿");
+            Assert.True(hues.Cyan > 20, "缺少青");
+            Assert.True(hues.Blue > 20, "缺少蓝");
+            Assert.True(hues.Purple > 20, "缺少紫");
             todos.Dispose();
             settings.Dispose();
         }
@@ -159,6 +166,38 @@ public class PanelSnapshotTests
         using var stream = new MemoryStream();
         bitmap.Save(stream);
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream.ToArray()));
+    }
+
+    static (int Red, int Orange, int Green, int Cyan, int Blue, int Purple) CountHues(string path)
+    {
+        using var bitmap = SKBitmap.Decode(path);
+        var red = 0;
+        var orange = 0;
+        var green = 0;
+        var cyan = 0;
+        var blue = 0;
+        var purple = 0;
+        for (var y = 40; y < Math.Min(bitmap.Height, 620); y += 2)
+        {
+            for (var x = 820; x < bitmap.Width; x += 2)
+            {
+                var color = bitmap.GetPixel(x, y);
+                if (color.Red > 180 && color.Green < 80 && color.Blue < 90)
+                    red++;
+                else if (color.Red > 190 && color.Green > 90 && color.Green < 190 && color.Blue < 80)
+                    orange++;
+                else if (color.Green > 160 && color.Red < 140 && color.Blue < 150)
+                    green++;
+                else if (color.Blue > 170 && color.Green > 150 && color.Red < 90)
+                    cyan++;
+                else if (color.Blue > 170 && color.Red < 110 && color.Green < 150)
+                    blue++;
+                else if (color.Red > 90 && color.Blue > 140 && color.Green < 170 && color.Blue > color.Green && color.Red > color.Green * 0.65)
+                    purple++;
+            }
+        }
+
+        return (red, orange, green, cyan, blue, purple);
     }
 
     static int CountVividPixels(string path)

@@ -2,11 +2,11 @@
 
 贴在 Windows 桌面上的待办面板。背景是透明的，未完成事项外面有一圈慢慢转动的霓虹边框。待办写在程序旁边的 `data` 目录里，人和 Agent 都可以直接改 JSON。
 
-![面板效果](docs/panel-preview.png)
+![面板效果（Linux 渲染，不是 Windows 实机截图）](docs/panel-preview.png)
 
 ## 安装
 
-到 [Releases](https://github.com/TANLANGE/EXE-to-do/releases) 下载 `XuanfuTodo-v0.1.0-x64.zip`，解压到桌面或文档（不要放进 Program Files），双击「悬浮待办」文件夹里的 `XuanfuTodo.exe`。
+到 [Releases](https://github.com/TANLANGE/EXE-to-do/releases) 下载 `XuanfuTodo-v0.1.1-x64.zip`，解压到桌面或文档（不要放进 Program Files），双击「悬浮待办」文件夹里的 `XuanfuTodo.exe`。
 
 不需要单独安装 .NET。需要 64 位 Windows 10（1809 或更新）或 Windows 11。
 
@@ -51,4 +51,4 @@ dotnet test
 ./packaging/publish.sh
 ```
 
-`packaging/publish.sh` 会生成 `artifacts/XuanfuTodo-v0.1.0-x64.zip`。
+`packaging/publish.sh` 会生成 `artifacts/XuanfuTodo-v0.1.1-x64.zip`。
