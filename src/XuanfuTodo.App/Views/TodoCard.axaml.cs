@@ -20,6 +20,8 @@ public partial class TodoCard : UserControl
 
     public bool ActionsOpen => ActionButtons.Opacity > 0.9 && ActionButtons.IsHitTestVisible;
 
+    public StackPanel TextContent => ContentHost;
+
     void OnCardEntered(object? sender, PointerEventArgs e) => SetActions(true);
 
     void OnCardExited(object? sender, PointerEventArgs e)
