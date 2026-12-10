@@ -17,6 +17,9 @@ public class NeonBorder : Decorator
     public static readonly StyledProperty<double> CornerRadiusProperty =
         AvaloniaProperty.Register<NeonBorder, double>(nameof(CornerRadius), 16);
 
+    public static readonly StyledProperty<bool> AlertProperty =
+        AvaloniaProperty.Register<NeonBorder, bool>(nameof(Alert));
+
     static readonly Color[] Band =
     [
         Color.FromRgb(0, 229, 255),
@@ -27,7 +30,7 @@ public class NeonBorder : Decorator
 
     static NeonBorder()
     {
-        AffectsRender<NeonBorder>(ActiveProperty, PhaseOffsetProperty, CornerRadiusProperty);
+        AffectsRender<NeonBorder>(ActiveProperty, PhaseOffsetProperty, CornerRadiusProperty, AlertProperty);
     }
 
     public bool Active
@@ -48,10 +51,16 @@ public class NeonBorder : Decorator
         set => SetValue(CornerRadiusProperty, value);
     }
 
+    public bool Alert
+    {
+        get => GetValue(AlertProperty);
+        set => SetValue(AlertProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ActiveProperty)
+        if (change.Property == ActiveProperty || change.Property == AlertProperty)
             SyncClock();
     }
 
@@ -69,7 +78,7 @@ public class NeonBorder : Decorator
 
     void SyncClock()
     {
-        if (Active)
+        if (Active || Alert)
             NeonClock.Register(this);
         else
             NeonClock.Unregister(this);
@@ -83,6 +92,23 @@ public class NeonBorder : Decorator
         if (rect.Width < 4 || rect.Height < 4)
             return;
         var radius = Math.Min(CornerRadius, Math.Min(rect.Width, rect.Height) / 2);
+        if (Alert)
+        {
+            if (!NeonClock.BlinkOn)
+                return;
+            context.DrawRectangle(
+                null,
+                new Pen(new SolidColorBrush(Color.FromRgb(255, 40, 40)), 2.6)
+                {
+                    LineCap = PenLineCap.Round,
+                    LineJoin = PenLineJoin.Round
+                },
+                rect,
+                radius,
+                radius);
+            return;
+        }
+
         context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 1.2), rect, radius, radius);
         if (!Active)
             return;
@@ -127,8 +153,13 @@ public static class NeonClock
 
     public static double? Frozen { get; set; }
 
+    public static bool? FrozenBlink { get; set; }
+
     public static double Phase =>
         Frozen ?? (Clock.Elapsed.TotalSeconds / 3.0 % 1.0);
+
+    public static bool BlinkOn =>
+        FrozenBlink ?? (Clock.Elapsed.TotalSeconds % 1.0 < 0.5);
 
     public static void Register(NeonBorder border)
     {

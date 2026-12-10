@@ -37,8 +37,15 @@ public sealed class TodoStore : JsonStore<TodoDocument>
         {
             var item = doc.Items.FirstOrDefault(x => x.Id == id);
             if (item != null)
-                item.Completed = completed;
+                TodoSchedule.SetCompleted(item, completed, Clock());
         });
+
+    public bool Rollover(DateTimeOffset now)
+    {
+        if (!TodoSchedule.Rollover(Document.Items, now))
+            return false;
+        return TryUpdate(_ => { });
+    }
 
     public bool Delete(string id) =>
         TryUpdate(doc => doc.Items.RemoveAll(x => x.Id == id));
