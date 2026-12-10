@@ -1,0 +1,3 @@
+Linux headless render, not a Windows screenshot.
+The red border is the lit frame of a blink. The off frame has no glow and no border.
+Blink period is 1 second, on for 0.5 second.

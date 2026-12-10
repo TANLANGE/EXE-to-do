@@ -52,7 +52,7 @@ Section "安装"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "DisplayName" "悬浮待办"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "DisplayVersion" "0.1.3"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "DisplayVersion" "0.1.4"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "Publisher" "TANLANGE"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XuanfuTodo" "NoRepair" 1

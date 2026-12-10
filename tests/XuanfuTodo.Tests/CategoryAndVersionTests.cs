@@ -47,8 +47,8 @@ public class CategoryAndVersionTests
         };
         var items = new List<TodoItem>
         {
-            Item("late", "交电费", LocalNoon(2026, 12, 9), null, false),
-            Item("job", "写周报", LocalNoon(2026, 12, 9), "work", false),
+            Item("late", "交电费", LocalNoon(2026, 12, 9), "work", false),
+            Item("job", "写周报", LocalNoon(2026, 12, 12), "work", false),
             Item("done", "建仓库", LocalNoon(2026, 12, 10), null, true),
             Item("later", "以后再说", null, null, false)
         };
@@ -187,7 +187,7 @@ public class CategoryAndVersionTests
     public void App_version_is_0_1_0()
     {
         var info = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        Assert.StartsWith("0.1.3", info);
+        Assert.StartsWith("0.1.4", info);
     }
 
     [Fact]

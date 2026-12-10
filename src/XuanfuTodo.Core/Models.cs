@@ -27,6 +27,18 @@ public sealed class TodoItem
     public DateTimeOffset? DueAt { get; set; }
     public string? CategoryId { get; set; }
 
+    /// <summary>dated、daily、window。省略时按 dated。</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>时间段开始，本机时刻 HH:mm。</summary>
+    public string? WindowStart { get; set; }
+
+    /// <summary>时间段结束，本机时刻 HH:mm。必须晚于开始。</summary>
+    public string? WindowEnd { get; set; }
+
+    /// <summary>每天或时间段在哪一天被标成完成，yyyy-MM-dd，按本机日期。</summary>
+    public string? CompletedOn { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -84,6 +96,8 @@ public static class GroupKeys
     public const string Later = "later";
     public const string Done = "done";
     public const string All = "all";
+    public const string Window = "window";
+    public const string Daily = "daily";
 
     public static string Custom(string id) => "custom:" + id;
 }

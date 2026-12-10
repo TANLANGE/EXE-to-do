@@ -26,6 +26,11 @@ public sealed class RelayCommand : ICommand
     public void Execute(object? parameter) => _run();
 }
 
+public sealed record KindChoice(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
 public sealed record CategoryChoice(string? Id, string Name)
 {
     public override string ToString() => Name;
@@ -69,6 +74,9 @@ public sealed class MainViewModel : Observable
         _settings.StatusChanged += OnExternal;
         Refresh();
         PullStatus();
+        var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        clock.Tick += (_, _) => Refresh();
+        clock.Start();
     }
 
     public ObservableCollection<PanelRow> Rows { get; } = new();
@@ -111,6 +119,7 @@ public sealed class MainViewModel : Observable
             choices.Add(new CategoryChoice(category.Id, category.Name));
         }
 
+        _todos.Rollover(Now);
         var groups = TodoGrouping.Build(_todos.Document.Items, settings, Now);
         Rows.Clear();
         if (groups.Count == 0 || groups.All(group => group.Items.Count == 0))
@@ -127,7 +136,7 @@ public sealed class MainViewModel : Observable
             {
                 Rows.Add(new ItemRow
                 {
-                    Item = new TodoItemViewModel(item, this, Now, settings.NeonEnabled && !item.Completed, choices)
+                    Item = new TodoItemViewModel(item, this, Now, settings.NeonEnabled, choices)
                 });
             }
         }
@@ -151,7 +160,7 @@ public sealed class MainViewModel : Observable
         {
             var item = doc.Items.FirstOrDefault(x => x.Id == id);
             if (item != null)
-                item.Completed = !item.Completed;
+                TodoSchedule.SetCompleted(item, !item.Completed, Now);
         });
         Refresh();
         PullStatus();
@@ -164,7 +173,14 @@ public sealed class MainViewModel : Observable
         PullStatus();
     }
 
-    public void CommitEdit(string id, string content, DateTimeOffset? due, string? categoryId)
+    public void CommitEdit(
+        string id,
+        string content,
+        DateTimeOffset? due,
+        string? categoryId,
+        string kind,
+        string? windowStart,
+        string? windowEnd)
     {
         _todos.TryUpdate(doc =>
         {
@@ -172,8 +188,26 @@ public sealed class MainViewModel : Observable
             if (item == null)
                 return;
             item.Content = content;
-            item.DueAt = due;
             item.CategoryId = string.IsNullOrWhiteSpace(categoryId) ? null : categoryId;
+            item.Kind = TodoSchedule.CanonicalKind(kind);
+            if (item.Kind == TodoSchedule.Dated)
+            {
+                item.DueAt = due;
+                item.WindowStart = null;
+                item.WindowEnd = null;
+            }
+            else if (item.Kind == TodoSchedule.Window)
+            {
+                item.DueAt = null;
+                item.WindowStart = windowStart;
+                item.WindowEnd = windowEnd;
+            }
+            else
+            {
+                item.DueAt = null;
+                item.WindowStart = null;
+                item.WindowEnd = null;
+            }
         });
         Refresh();
         PullStatus();
@@ -264,7 +298,9 @@ public sealed class MainViewModel : Observable
     static IBrush BrushFor(string key) => key switch
     {
         GroupKeys.Overdue => new SolidColorBrush(Color.Parse("#FF9BB0")),
+        GroupKeys.Window => new SolidColorBrush(Color.Parse("#9AF6C8")),
         GroupKeys.Today => new SolidColorBrush(Color.Parse("#8EEDFF")),
+        GroupKeys.Daily => new SolidColorBrush(Color.Parse("#F7D38A")),
         GroupKeys.ThisWeek => new SolidColorBrush(Color.Parse("#D7C4FF")),
         GroupKeys.Later => new SolidColorBrush(Color.Parse("#FFE3A3")),
         GroupKeys.Done => new SolidColorBrush(Color.Parse("#C5CDD8")),
@@ -280,7 +316,7 @@ public sealed class TodoItemViewModel : Observable
         TodoItem item,
         MainViewModel owner,
         DateTimeOffset now,
-        bool showNeon,
+        bool neonEnabled,
         IReadOnlyList<CategoryChoice> choices)
     {
         _owner = owner;
@@ -290,13 +326,17 @@ public sealed class TodoItemViewModel : Observable
         CreatedAt = item.CreatedAt;
         DueAt = item.DueAt;
         CategoryId = item.CategoryId;
-        ShowNeon = showNeon;
+        Kind = TodoSchedule.CanonicalKind(item.Kind);
+        WindowStart = item.WindowStart;
+        WindowEnd = item.WindowEnd;
+        ShowAlert = TodoSchedule.IsAlert(item, now);
+        ShowNeon = neonEnabled && !item.Completed && !ShowAlert;
         PhaseOffset = OffsetFor(item.Id);
         Choices = choices;
-        HasDue = item.DueAt != null;
-        DueLabel = item.DueAt == null ? "" : item.DueAt.Value.ToLocalTime().ToString("M月d日", CultureInfo.InvariantCulture);
-        var overdue = CategoryClassifier.Classify(item.DueAt, now) == TimeBucket.Overdue;
-        DueBrush = overdue && !item.Completed
+        KindChoices = KindOptions;
+        MetaLabel = Describe(item);
+        HasMeta = MetaLabel.Length > 0;
+        DueBrush = ShowAlert
             ? new SolidColorBrush(Color.Parse("#FF9BB0"))
             : new SolidColorBrush(Color.Parse("#D5DBE6"));
         Tooltip = "创建于 " + item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") + "\n编号 " + item.Id;
@@ -313,11 +353,18 @@ public sealed class TodoItemViewModel : Observable
     public DateTimeOffset CreatedAt { get; }
     public DateTimeOffset? DueAt { get; }
     public string? CategoryId { get; }
+    public string Kind { get; }
+    public string? WindowStart { get; }
+    public string? WindowEnd { get; }
     public bool ShowNeon { get; }
+    public bool ShowAlert { get; }
     public double PhaseOffset { get; }
-    public bool HasDue { get; }
-    public string DueLabel { get; }
+    public bool HasMeta { get; }
+    public string MetaLabel { get; }
     public IBrush DueBrush { get; }
+    public IReadOnlyList<KindChoice> KindChoices { get; }
+    public bool EditingDated => (SelectedKind?.Id ?? TodoSchedule.Dated) == TodoSchedule.Dated;
+    public bool EditingWindow => SelectedKind?.Id == TodoSchedule.Window;
     public string Tooltip { get; }
     public IReadOnlyList<CategoryChoice> Choices { get; }
     public bool ShowDisplay => !IsEditing;
@@ -343,8 +390,26 @@ public sealed class TodoItemViewModel : Observable
 
     public string EditContent { get; set; } = "";
     public string EditDue { get; set; } = "";
+    public string EditWindowStart { get; set; } = "";
+    public string EditWindowEnd { get; set; } = "";
     public CategoryChoice? SelectedChoice { get; set; }
+
+    public KindChoice? SelectedKind
+    {
+        get => _selectedKind;
+        set
+        {
+            if (_selectedKind == value)
+                return;
+            _selectedKind = value;
+            Notify();
+            Notify(nameof(EditingDated));
+            Notify(nameof(EditingWindow));
+        }
+    }
+
     public string EditError { get; private set; } = "";
+    KindChoice? _selectedKind;
 
     bool _editing;
 
@@ -352,11 +417,16 @@ public sealed class TodoItemViewModel : Observable
     {
         EditContent = Content;
         EditDue = DueDateText.Format(DueAt);
+        EditWindowStart = WindowStart ?? "";
+        EditWindowEnd = WindowEnd ?? "";
+        SelectedKind = KindChoices.First(choice => choice.Id == Kind);
         SelectedChoice = Choices.FirstOrDefault(choice => choice.Id == CategoryId) ?? Choices[0];
         EditError = "";
         IsEditing = true;
         Notify(nameof(EditContent));
         Notify(nameof(EditDue));
+        Notify(nameof(EditWindowStart));
+        Notify(nameof(EditWindowEnd));
         Notify(nameof(SelectedChoice));
         Notify(nameof(EditError));
         Notify(nameof(HasEditError));
@@ -371,14 +441,55 @@ public sealed class TodoItemViewModel : Observable
             return;
         }
 
-        if (!DueDateText.TryParse(EditDue, out var due, out var error))
+        var kind = SelectedKind?.Id ?? TodoSchedule.Dated;
+        DateTimeOffset? due = null;
+        string? windowStart = null;
+        string? windowEnd = null;
+        if (kind == TodoSchedule.Dated)
         {
-            Fail(error ?? "截止日期不对。");
-            return;
+            if (!DueDateText.TryParse(EditDue, out due, out var error))
+            {
+                Fail(error ?? "截止日期不对。");
+                return;
+            }
+        }
+        else if (kind == TodoSchedule.Window)
+        {
+            if (!TodoSchedule.TryParseClock(EditWindowStart, out var start)
+                || !TodoSchedule.TryParseClock(EditWindowEnd, out var end)
+                || end <= start)
+            {
+                Fail("时间段请写成 14:00 和 16:00，结束要晚于开始。");
+                return;
+            }
+
+            windowStart = TodoSchedule.FormatClock(start);
+            windowEnd = TodoSchedule.FormatClock(end);
         }
 
-        _owner.CommitEdit(Id, content, due, SelectedChoice?.Id);
+        _owner.CommitEdit(Id, content, due, SelectedChoice?.Id, kind, windowStart, windowEnd);
     }
+
+    static string Describe(TodoItem item)
+    {
+        var kind = TodoSchedule.CanonicalKind(item.Kind);
+        if (kind == TodoSchedule.Daily)
+            return "每天";
+        if (kind == TodoSchedule.Window
+            && TodoSchedule.TryParseClock(item.WindowStart, out var start)
+            && TodoSchedule.TryParseClock(item.WindowEnd, out var end))
+            return TodoSchedule.FormatClock(start) + "–" + TodoSchedule.FormatClock(end);
+        return item.DueAt == null
+            ? ""
+            : item.DueAt.Value.ToLocalTime().ToString("M月d日", CultureInfo.InvariantCulture);
+    }
+
+    public static IReadOnlyList<KindChoice> KindOptions { get; } =
+    [
+        new(TodoSchedule.Dated, "特定日子"),
+        new(TodoSchedule.Daily, "每天"),
+        new(TodoSchedule.Window, "时间段")
+    ];
 
     void Fail(string message)
     {
