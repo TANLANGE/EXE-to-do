@@ -30,34 +30,52 @@ public static class GitHubReleaseParser
             if (string.IsNullOrWhiteSpace(tag))
                 return false;
             var html = root.TryGetProperty("html_url", out var htmlEl) ? htmlEl.GetString() : null;
-            string? zip = null;
+            string? download = null;
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-            {
-                string? fallback = null;
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var name = asset.TryGetProperty("name", out var nameEl) ? nameEl.GetString() ?? "" : "";
-                    var url = asset.TryGetProperty("browser_download_url", out var urlEl) ? urlEl.GetString() : null;
-                    if (string.IsNullOrWhiteSpace(url) || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    fallback ??= url;
-                    if (name.Contains("x64", StringComparison.OrdinalIgnoreCase))
-                    {
-                        zip = url;
-                        break;
-                    }
-                }
+                download = PickInstallerUrl(assets);
 
-                zip ??= fallback;
-            }
-
-            release = new GitHubRelease(tag, html, zip);
+            release = new GitHubRelease(tag, html, download);
             return true;
         }
         catch (JsonException)
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// 下载链接只指向安装包（文件名里带 setup 或 install 的 exe，或 msi）。
+    /// 不使用 zip，也不使用不带安装字样的程序 exe。
+    /// </summary>
+    public static string? PickInstallerUrl(JsonElement assets)
+    {
+        string? any = null;
+        string? x64 = null;
+        foreach (var asset in assets.EnumerateArray())
+        {
+            var name = asset.TryGetProperty("name", out var nameEl) ? nameEl.GetString() ?? "" : "";
+            var url = asset.TryGetProperty("browser_download_url", out var urlEl) ? urlEl.GetString() : null;
+            if (string.IsNullOrWhiteSpace(url) || !IsInstallerName(name))
+                continue;
+            any ??= url;
+            if (name.Contains("x64", StringComparison.OrdinalIgnoreCase))
+            {
+                x64 = url;
+                break;
+            }
+        }
+
+        return x64 ?? any;
+    }
+
+    public static bool IsInstallerName(string name)
+    {
+        if (name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return name.Contains("setup", StringComparison.OrdinalIgnoreCase)
+               || name.Contains("install", StringComparison.OrdinalIgnoreCase);
     }
 }
 

@@ -32,4 +32,10 @@ cp "${ROOT}/AGENT.md" "${STAGE}/AGENT.md"
 cp "${ROOT}/packaging/README.txt" "${STAGE}/README.txt"
 cp "${ROOT}/packaging/defaults/todos.json" "${STAGE}/data/todos.json"
 cp "${ROOT}/packaging/defaults/settings.json" "${STAGE}/data/settings.json"
-python3 "${ROOT}/packaging/zip-portable.py"
+
+SETUP="${ROOT}/artifacts/XuanfuTodo-v0.1.2-x64-setup.exe"
+makensis -INPUTCHARSET UTF8 \
+  -DSTAGE="${STAGE}" \
+  -DOUT="${SETUP}" \
+  "${ROOT}/packaging/xuanfu-todo.nsi"
+python3 "${ROOT}/packaging/check-setup.py" "${SETUP}"
