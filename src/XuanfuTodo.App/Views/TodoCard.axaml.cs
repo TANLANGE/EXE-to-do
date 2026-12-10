@@ -12,9 +12,28 @@ public partial class TodoCard : UserControl
     public TodoCard()
     {
         InitializeComponent();
+        SetActions(false);
         DataContextChanged += (_, _) => Watch(DataContext as TodoItemViewModel);
         EditContentBox.KeyDown += OnEditKey;
         EditDueBox.KeyDown += OnEditKey;
+    }
+
+    public bool ActionsOpen => ActionButtons.Opacity > 0.9 && ActionButtons.IsHitTestVisible;
+
+    void OnCardEntered(object? sender, PointerEventArgs e) => SetActions(true);
+
+    void OnCardExited(object? sender, PointerEventArgs e)
+    {
+        var point = e.GetPosition(HitSurface);
+        if (point.X >= 0 && point.Y >= 0 && point.X < HitSurface.Bounds.Width && point.Y < HitSurface.Bounds.Height)
+            return;
+        SetActions(false);
+    }
+
+    void SetActions(bool open)
+    {
+        ActionButtons.Opacity = open ? 1 : 0;
+        ActionButtons.IsHitTestVisible = open;
     }
 
     void Watch(TodoItemViewModel? vm)

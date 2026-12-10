@@ -2,7 +2,11 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
 using Avalonia.Threading;
+using SkiaSharp;
 
 namespace XuanfuTodo.Controls;
 
@@ -16,14 +20,6 @@ public class NeonBorder : Decorator
 
     public static readonly StyledProperty<double> CornerRadiusProperty =
         AvaloniaProperty.Register<NeonBorder, double>(nameof(CornerRadius), 16);
-
-    static readonly Color[] Band =
-    [
-        Color.FromRgb(0, 229, 255),
-        Color.FromRgb(168, 85, 247),
-        Color.FromRgb(255, 79, 216),
-        Color.FromRgb(250, 204, 21)
-    ];
 
     static NeonBorder()
     {
@@ -79,44 +75,131 @@ public class NeonBorder : Decorator
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        var rect = new Rect(10, 8, Math.Max(0, Bounds.Width - 20), Math.Max(0, Bounds.Height - 16));
-        if (rect.Width < 4 || rect.Height < 4)
-            return;
-        var radius = Math.Min(CornerRadius, Math.Min(rect.Width, rect.Height) / 2);
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 1.2), rect, radius, radius);
-        if (!Active)
-            return;
+        var phase = (NeonClock.Phase + PhaseOffset) % 1.0;
+        if (phase < 0)
+            phase += 1;
+        context.Custom(new RainbowRing(new Rect(Bounds.Size), phase, CornerRadius, Active));
+    }
+}
 
-        var perimeter = Perimeter(rect, radius);
-        // 大约七成周长是色带，剩下的空隙转一圈，所以每条未完成事项都能看见颜色。
-        var segment = perimeter * 0.72 / Band.Length;
-        var gap = Math.Max(1, perimeter - segment);
-        var shift = ((NeonClock.Phase + PhaseOffset) % 1.0) * perimeter;
-        for (var pass = 0; pass < 2; pass++)
+sealed class RainbowRing : ICustomDrawOperation
+{
+    readonly double _phase;
+    readonly double _radius;
+    readonly bool _active;
+
+    public RainbowRing(Rect bounds, double phase, double radius, bool active)
+    {
+        Bounds = bounds;
+        _phase = phase;
+        _radius = radius;
+        _active = active;
+    }
+
+    public Rect Bounds { get; }
+
+    public void Dispose()
+    {
+    }
+
+    public bool Equals(ICustomDrawOperation? other) => false;
+
+    public bool HitTest(Point p) => false;
+
+    public void Render(ImmediateDrawingContext context)
+    {
+        var feature = context.TryGetFeature<ISkiaSharpApiLeaseFeature>();
+        if (feature == null)
+            return;
+        using var lease = feature.Lease();
+        var canvas = lease.SkCanvas;
+        canvas.Save();
+        try
         {
-            var thickness = pass == 0 ? 9.0 : 2.6;
-            var alpha = pass == 0 ? (byte)150 : (byte)255;
-            for (var i = 0; i < Band.Length; i++)
-            {
-                var color = Band[i];
-                var pen = new Pen
-                {
-                    Brush = new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B)),
-                    Thickness = thickness,
-                    LineCap = PenLineCap.Round,
-                    LineJoin = PenLineJoin.Round,
-                    DashStyle = new DashStyle(new double[] { segment, gap }, shift + i * segment)
-                };
-                context.DrawRectangle(null, pen, rect, radius, radius);
-            }
+            Draw(canvas);
+        }
+        finally
+        {
+            canvas.Restore();
         }
     }
 
-    static double Perimeter(Rect rect, double radius)
+    void Draw(SKCanvas canvas)
     {
-        var straight = 2 * (rect.Width + rect.Height - 4 * radius);
-        return Math.Max(1, straight + 2 * Math.PI * radius);
+        const float inset = 18f;
+        var rect = new SKRect(
+            inset,
+            inset,
+            Math.Max(inset + 8, (float)Bounds.Width - inset),
+            Math.Max(inset + 8, (float)Bounds.Height - inset));
+        var radius = (float)Math.Min(_radius, Math.Min(rect.Width, rect.Height) / 2f);
+        using var path = new SKPath();
+        path.AddRoundRect(rect, radius, radius);
+
+        if (!_active)
+        {
+            using var idle = new SKPaint
+            {
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = 1.5f,
+                Color = new SKColor(255, 255, 255, 70),
+                IsAntialias = true
+            };
+            canvas.DrawPath(path, idle);
+            return;
+        }
+
+        var turn = (float)(_phase * 360.0);
+        using var shader = SKShader.CreateSweepGradient(
+            new SKPoint(rect.MidX, rect.MidY),
+            NeonBorderColors.Rainbow,
+            NeonBorderColors.Positions,
+            SKShaderTileMode.Clamp,
+            turn,
+            turn + 360f);
+        DrawGlow(canvas, path, shader, 12f, 6f);
+        DrawGlow(canvas, path, shader, 7f, 2.4f);
+        using var core = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 3.6f,
+            Shader = shader,
+            IsAntialias = true,
+            StrokeJoin = SKStrokeJoin.Round
+        };
+        canvas.DrawPath(path, core);
     }
+
+    static void DrawGlow(SKCanvas canvas, SKPath path, SKShader shader, float stroke, float blur)
+    {
+        using var paint = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = stroke,
+            Shader = shader,
+            IsAntialias = true,
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur),
+            StrokeJoin = SKStrokeJoin.Round
+        };
+        canvas.DrawPath(path, paint);
+    }
+}
+
+static class NeonBorderColors
+{
+    public static SKColor[] Rainbow { get; } =
+    [
+        new(196, 0, 42),
+        new(255, 138, 0),
+        new(255, 42, 42),
+        new(46, 229, 96),
+        new(0, 240, 255),
+        new(47, 107, 255),
+        new(196, 61, 255),
+        new(196, 0, 42)
+    ];
+
+    public static float[] Positions { get; } = [0f, 1f / 7f, 2f / 7f, 3f / 7f, 4f / 7f, 5f / 7f, 6f / 7f, 1f];
 }
 
 public static class NeonClock
