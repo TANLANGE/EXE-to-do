@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "revision": 0,
+  "neonEnabled": true,
+  "categoriesVisible": true,
+  "completedMode": "grayStrike",
+  "launchAtStartup": false,
+  "left": null,
+  "top": null,
+  "width": 360,
+  "height": 640,
+  "customCategories": []
+}

@@ -1,0 +1,68 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fluent="using:Avalonia.Themes.Fluent"
+             xmlns:ctrl="using:XuanfuTodo.Controls"
+             x:Class="XuanfuTodo.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <fluent:FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="Microsoft YaHei UI, Microsoft YaHei, WenQuanYi Micro Hei, Noto Sans CJK SC, Segoe UI" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.icon:pointerover">
+      <Setter Property="Foreground" Value="#BDEBFF" />
+    </Style>
+    <Style Selector="Button.hover">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="ctrl|NeonBorder.card:pointerover Button.hover">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
+    <Style Selector="Button.texty">
+      <Setter Property="Background" Value="#22182032" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderBrush" Value="#66FFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="TextBox.ghost">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="CaretBrush" Value="White" />
+      <Setter Property="BorderBrush" Value="#55FFFFFF" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="2,6" />
+      <Setter Property="Watermark" Value="" />
+    </Style>
+    <Style Selector="TextBlock.shadow">
+      <Setter Property="Effect">
+        <DropShadowEffect BlurRadius="8" OffsetX="0" OffsetY="1" Color="#E0000000" />
+      </Setter>
+    </Style>
+    <Style Selector="TextBlock.done">
+      <Setter Property="Foreground" Value="#9AA3B2" />
+      <Setter Property="TextDecorations" Value="Strikethrough" />
+    </Style>
+  </Application.Styles>
+</Application>

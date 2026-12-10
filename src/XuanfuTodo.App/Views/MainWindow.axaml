@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:XuanfuTodo.Views"
+        x:Class="XuanfuTodo.Views.MainWindow"
+        Title="悬浮待办"
+        Width="360"
+        Height="640"
+        MinWidth="280"
+        MinHeight="360"
+        SystemDecorations="None"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="False"
+        CanResize="False"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True">
+  <views:TodoPanel x:Name="Panel" />
+</Window>

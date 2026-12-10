@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XuanfuTodo.ViewModels"
+             xmlns:views="using:XuanfuTodo.Views"
+             x:Class="XuanfuTodo.Views.TodoPanel"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Stretch"
+             Background="#01FFFFFF">
+  <Grid>
+    <DockPanel>
+      <Border x:Name="DragBar" DockPanel.Dock="Top" Height="44" Background="#01FFFFFF" PointerPressed="OnHeaderPressed">
+        <Grid Margin="16,0,10,0" ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Ellipse Width="8" Height="8" Fill="#7EE7FF" />
+            <TextBlock Text="待办" FontSize="16" FontWeight="SemiBold" Foreground="White" Classes="shadow" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="icon" Content="设置" Click="OnSettingsClick" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <Border DockPanel.Dock="Bottom" Margin="16,4,16,16" Background="#01FFFFFF">
+        <TextBox x:Name="AddBox"
+                 Classes="ghost"
+                 Text="{Binding NewText}"
+                 Watermark="添加待办，回车确认"
+                 KeyDown="OnAddKeyDown"
+                 GotFocus="OnAddGotFocus" />
+      </Border>
+
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" Background="Transparent">
+        <StackPanel>
+          <Border Margin="12,4,12,0" Padding="10,8" CornerRadius="10" Background="#CC141820"
+                  IsVisible="{Binding HasBanner}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" Foreground="White" Classes="shadow"
+                         IsVisible="{Binding HasUpdateText}" />
+              <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="#FFD0D8" Classes="shadow"
+                         IsVisible="{Binding HasStatus}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="texty" Content="打开发行页" Command="{Binding OpenReleaseCommand}" IsVisible="{Binding HasReleaseLink}" />
+                <Button Classes="texty" Content="下载" Command="{Binding OpenDownloadCommand}" IsVisible="{Binding HasDownloadLink}" />
+                <Button Classes="texty" Content="关闭" Command="{Binding DismissBannerCommand}" IsVisible="{Binding HasUpdateText}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.DataTemplates>
+              <DataTemplate DataType="{x:Type vm:HeaderRow}">
+                <TextBlock Text="{Binding Title}" Foreground="{Binding Brush}" Margin="18,12,16,0" FontSize="12" Classes="shadow" />
+              </DataTemplate>
+              <DataTemplate DataType="{x:Type vm:ItemRow}">
+                <views:TodoCard DataContext="{Binding Item}" />
+              </DataTemplate>
+              <DataTemplate DataType="{x:Type vm:EmptyRow}">
+                <TextBlock Text="{Binding Text}" Margin="18,18,18,8" TextWrapping="Wrap" Foreground="#E8EEF8" Classes="shadow" />
+              </DataTemplate>
+            </ItemsControl.DataTemplates>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="22" Height="22" Background="Transparent"
+            Cursor="BottomRightCorner" PointerPressed="OnResizePressed">
+      <TextBlock Text="◢" FontSize="12" Foreground="#99FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,2" />
+    </Border>
+  </Grid>
+</UserControl>
