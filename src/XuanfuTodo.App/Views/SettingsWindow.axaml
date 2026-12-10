@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="XuanfuTodo.Views.SettingsWindow"
+        Title="设置 — 悬浮待办"
+        Width="440"
+        Height="640"
+        MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        CanResize="True"
+        Background="#14161E">
+  <ScrollViewer>
+    <StackPanel Margin="20" Spacing="12">
+      <TextBlock Text="设置" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding VersionText}" Opacity="0.7" />
+      <ToggleSwitch Content="霓虹旋转边框" IsChecked="{Binding NeonEnabled}" />
+      <ToggleSwitch Content="按分类显示" IsChecked="{Binding CategoriesVisible}" />
+      <TextBlock Text="已完成的事项" Margin="0,6,0,0" />
+      <RadioButton GroupName="done" Content="变灰并加删除线" IsChecked="{Binding IsGrayStrike}" />
+      <RadioButton GroupName="done" Content="移到列表底部" IsChecked="{Binding IsMoveToBottom}" />
+      <RadioButton GroupName="done" Content="直接隐藏" IsChecked="{Binding IsHide}" />
+      <ToggleSwitch Content="开机自启" IsChecked="{Binding LaunchAtStartup}" Margin="0,8,0,0" />
+      <TextBlock Text="{Binding StartupHint}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+      <TextBlock Text="自定义分类" Margin="0,8,0,0" />
+      <ItemsControl ItemsSource="{Binding Categories}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="删除" Command="{Binding DeleteCommand}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Text="{Binding NewCategoryName}" Watermark="新分类，例如 工作" />
+        <Button Grid.Column="1" Content="添加" Command="{Binding AddCategoryCommand}" />
+      </Grid>
+      <TextBlock Text="数据目录" Margin="0,8,0,0" />
+      <TextBox Text="{Binding DataDirectory}" IsReadOnly="True" />
+      <TextBlock Text="待办在这个目录的 todos.json。给 Agent 的说明是程序旁边的 AGENT.md。"
+                 TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+      <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="#FF9BB0" />
+    </StackPanel>
+  </ScrollViewer>
+</Window>

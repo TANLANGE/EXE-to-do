@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:XuanfuTodo.Controls"
+             x:Class="XuanfuTodo.Views.TodoCard"
+             HorizontalAlignment="Stretch">
+  <ctrl:NeonBorder Classes="card"
+                   Active="{Binding ShowNeon}"
+                   PhaseOffset="{Binding PhaseOffset}"
+                   Padding="16,12"
+                   Margin="10,5"
+                   HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto">
+      <Button Grid.Row="0" Grid.Column="0"
+              Classes="icon"
+              Command="{Binding ToggleCommand}"
+              IsVisible="{Binding ShowDisplay}"
+              ToolTip.Tip="完成 / 取消完成"
+              VerticalAlignment="Top">
+        <Panel Width="18" Height="18">
+          <Ellipse Stroke="White" StrokeThickness="1.6" />
+          <TextBlock Text="✓" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Foreground="#B7F7FF" IsVisible="{Binding Completed}" />
+        </Panel>
+      </Button>
+      <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0" IsVisible="{Binding ShowDisplay}">
+        <TextBlock Text="{Binding Content}"
+                   TextWrapping="Wrap"
+                   Foreground="White"
+                   FontSize="15"
+                   Classes="shadow"
+                   Classes.done="{Binding Completed}"
+                   ToolTip.Tip="{Binding Tooltip}"
+                   DoubleTapped="OnDoubleTapped" />
+        <TextBlock Text="{Binding DueLabel}"
+                   IsVisible="{Binding HasDue}"
+                   FontSize="12"
+                   Margin="0,3,0,0"
+                   Classes="shadow"
+                   Foreground="{Binding DueBrush}" />
+      </StackPanel>
+      <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" IsVisible="{Binding ShowDisplay}" VerticalAlignment="Top">
+        <Button Classes="icon hover" Content="改" Command="{Binding BeginEditCommand}" />
+        <Button Classes="icon hover" Content="删" Command="{Binding DeleteCommand}" />
+      </StackPanel>
+
+      <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" IsVisible="{Binding IsEditing}" Spacing="6">
+        <TextBox x:Name="EditContentBox" Classes="ghost" Text="{Binding EditContent}" Watermark="待办内容" />
+        <TextBox x:Name="EditDueBox" Classes="ghost" Text="{Binding EditDue}" Watermark="截止日期 2026-12-31，可留空" />
+        <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" HorizontalAlignment="Stretch" />
+        <TextBlock Text="{Binding EditError}" Foreground="#FF9BB0" TextWrapping="Wrap" IsVisible="{Binding HasEditError}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="texty" Content="保存" Command="{Binding SaveEditCommand}" />
+          <Button Classes="texty" Content="取消" Command="{Binding CancelEditCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </ctrl:NeonBorder>
+</UserControl>
