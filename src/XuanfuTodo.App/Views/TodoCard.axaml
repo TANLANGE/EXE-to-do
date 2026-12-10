@@ -25,7 +25,8 @@
                      Foreground="#B7F7FF" IsVisible="{Binding Completed}" />
         </Panel>
       </Button>
-      <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0" IsVisible="{Binding ShowDisplay}">
+      <StackPanel x:Name="ContentHost" Grid.Row="0" Grid.Column="1" Margin="8,0"
+                  VerticalAlignment="Center" IsVisible="{Binding ShowDisplay}">
         <TextBlock Text="{Binding Content}"
                    TextWrapping="Wrap"
                    Foreground="White"
