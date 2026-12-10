@@ -6,11 +6,11 @@
 
 ## 安装
 
-到 [Releases](https://github.com/TANLANGE/EXE-to-do/releases) 下载 `XuanfuTodo-v0.1.1-x64.zip`，解压到桌面或文档（不要放进 Program Files），双击「悬浮待办」文件夹里的 `XuanfuTodo.exe`。
+到 [Releases](https://github.com/TANLANGE/EXE-to-do/releases) 下载 `XuanfuTodo-v0.1.2-x64-setup.exe`，双击安装。默认装到当前用户的 `%LOCALAPPDATA%\悬浮待办`（不会装进 Program Files）。升级不会覆盖已经有的 `data`。
 
 不需要单独安装 .NET。需要 64 位 Windows 10（1809 或更新）或 Windows 11。
 
-解压后的目录：
+装好后的目录：
 
 ```
 悬浮待办\
@@ -21,7 +21,7 @@
   README.txt
 ```
 
-使用方法和升级说明在压缩包里的 `README.txt`。给 Agent 看的字段说明在 [AGENT.md](AGENT.md)。
+使用方法和升级说明在安装目录里的 `README.txt`。给 Agent 看的字段说明在 [AGENT.md](AGENT.md)。
 
 ## 桌面层
 
@@ -40,7 +40,7 @@
 
 ## 自动更新
 
-启动后在后台请求 `https://api.github.com/repos/TANLANGE/EXE-to-do/releases/latest`，超时约 5 秒，不带 token。有新版本就在面板上写「发现新版本 vX」，并给出发行页和下载链接，不会自己替换文件。托盘菜单有「检查更新」。没网或读不到就跳过。
+启动后在后台请求 `https://api.github.com/repos/TANLANGE/EXE-to-do/releases/latest`，超时约 5 秒，不带 token。有新版本就在面板上写「发现新版本 vX」，并给出发行页和安装包下载链接，不会自己替换文件。托盘菜单有「检查更新」。没网或读不到就跳过。
 
 ## 从源码构建
 
@@ -51,4 +51,4 @@ dotnet test
 ./packaging/publish.sh
 ```
 
-`packaging/publish.sh` 会生成 `artifacts/XuanfuTodo-v0.1.1-x64.zip`。
+`packaging/publish.sh` 会生成 `artifacts/XuanfuTodo-v0.1.2-x64-setup.exe`。需要本机有 NSIS（`makensis`）。

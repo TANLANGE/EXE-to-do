@@ -117,7 +117,7 @@ public class CategoryAndVersionTests
         Assert.Equal(expected, VersionComparator.IsNewer(latest, current));
 
     [Fact]
-    public async Task Release_parser_prefers_the_x64_zip_and_checker_sends_no_token()
+    public async Task Release_parser_prefers_the_x64_setup_and_checker_sends_no_token()
     {
         const string json = """
         {
@@ -125,14 +125,18 @@ public class CategoryAndVersionTests
           "html_url": "https://github.com/TANLANGE/EXE-to-do/releases/tag/v0.2.0",
           "assets": [
             { "name": "notes.txt", "browser_download_url": "https://github.com/TANLANGE/EXE-to-do/releases/download/v0.2.0/notes.txt" },
-            { "name": "Other-v0.2.0.zip", "browser_download_url": "https://github.com/TANLANGE/EXE-to-do/releases/download/v0.2.0/Other-v0.2.0.zip" },
-            { "name": "XuanfuTodo-v0.2.0-x64.zip", "browser_download_url": "https://github.com/TANLANGE/EXE-to-do/releases/download/v0.2.0/XuanfuTodo-v0.2.0-x64.zip" }
+            { "name": "XuanfuTodo.exe", "browser_download_url": "https://github.com/TANLANGE/EXE-to-do/releases/download/v0.2.0/XuanfuTodo.exe" },
+            { "name": "XuanfuTodo-v0.2.0-x64.zip", "browser_download_url": "https://github.com/TANLANGE/EXE-to-do/releases/download/v0.2.0/XuanfuTodo-v0.2.0-x64.zip" },
+            { "name": "XuanfuTodo-v0.2.0-x64-setup.exe", "browser_download_url": "https://github.com/TANLANGE/EXE-to-do/releases/download/v0.2.0/XuanfuTodo-v0.2.0-x64-setup.exe" }
           ]
         }
         """;
         Assert.True(GitHubReleaseParser.TryParse(json, out var release));
         Assert.Equal("v0.2.0", release.Tag);
-        Assert.EndsWith("XuanfuTodo-v0.2.0-x64.zip", release.DownloadUrl);
+        Assert.EndsWith("XuanfuTodo-v0.2.0-x64-setup.exe", release.DownloadUrl);
+        Assert.False(GitHubReleaseParser.IsInstallerName("XuanfuTodo.exe"));
+        Assert.False(GitHubReleaseParser.IsInstallerName("XuanfuTodo-v0.2.0-x64.zip"));
+        Assert.True(GitHubReleaseParser.IsInstallerName("XuanfuTodo-v0.2.0-x64-setup.exe"));
         Assert.Null(UpdateChecker.SanitizeUrl("http://github.com/TANLANGE/EXE-to-do/releases/latest"));
         Assert.Null(UpdateChecker.SanitizeUrl("https://example.com/app.zip"));
 
@@ -153,7 +157,7 @@ public class CategoryAndVersionTests
         Assert.True(info.Reached);
         Assert.True(info.HasUpdate);
         Assert.Equal("v0.2.0", info.LatestVersion);
-        Assert.EndsWith("x64.zip", info.DownloadUrl);
+        Assert.EndsWith("x64-setup.exe", info.DownloadUrl);
 
         handler.Responder = _ => new HttpResponseMessage(HttpStatusCode.NotFound);
         var missing = await UpdateChecker.CheckAsync(new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5) }, "0.1.0", CancellationToken.None);
@@ -183,7 +187,7 @@ public class CategoryAndVersionTests
     public void App_version_is_0_1_0()
     {
         var info = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        Assert.StartsWith("0.1.1", info);
+        Assert.StartsWith("0.1.2", info);
     }
 
     [Fact]
