@@ -68,10 +68,10 @@ public sealed class MainViewModel : Observable
         DismissBannerCommand = new RelayCommand(DismissBanner);
         OpenReleaseCommand = new RelayCommand(() => NativeMessage.Open(ReleaseUrl));
         OpenDownloadCommand = new RelayCommand(() => NativeMessage.Open(DownloadUrl));
-        _todos.Reloaded += OnExternal;
-        _settings.Reloaded += OnExternal;
-        _todos.StatusChanged += OnExternal;
-        _settings.StatusChanged += OnExternal;
+        _todos.Reloaded += OnTodosReloaded;
+        _settings.Reloaded += OnTodosReloaded;
+        _todos.StatusChanged += OnStatusChanged;
+        _settings.StatusChanged += OnStatusChanged;
         Refresh();
         PullStatus();
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
@@ -108,8 +108,16 @@ public sealed class MainViewModel : Observable
     public bool HasReleaseLink => !string.IsNullOrWhiteSpace(ReleaseUrl);
     public bool HasDownloadLink => !string.IsNullOrWhiteSpace(DownloadUrl);
 
-    public void Refresh()
+    public void Refresh(string? closingEditId = null)
     {
+        // 未保存的编辑挂在 TodoItemViewModel 上。以前每次 Refresh 都 Rows.Clear 再新建 VM，
+        // 定时刷新、文件轮询/外部改动、状态变化都会把正在改的卡片关掉。
+        // 现在：正在编辑且不是刚保存成功的那一条，复用原来的 VM，草稿和输入焦点都留下。
+        var keepEditing = Rows.OfType<ItemRow>()
+            .Select(row => row.Item)
+            .Where(item => item.IsEditing && item.Id != closingEditId)
+            .ToDictionary(item => item.Id, StringComparer.Ordinal);
+
         var settings = _settings.Document;
         var choices = new List<CategoryChoice> { new(null, "按截止时间") };
         foreach (var category in settings.CustomCategories)
@@ -134,10 +142,12 @@ public sealed class MainViewModel : Observable
                 Rows.Add(new HeaderRow { Title = group.Title, Brush = BrushFor(group.Key) });
             foreach (var item in group.Items)
             {
-                Rows.Add(new ItemRow
-                {
-                    Item = new TodoItemViewModel(item, this, Now, settings.NeonEnabled, choices)
-                });
+                TodoItemViewModel vm;
+                if (keepEditing.TryGetValue(item.Id, out var editing))
+                    vm = editing;
+                else
+                    vm = new TodoItemViewModel(item, this, Now, settings.NeonEnabled, choices);
+                Rows.Add(new ItemRow { Item = vm });
             }
         }
     }
@@ -212,7 +222,7 @@ public sealed class MainViewModel : Observable
                 item.WindowEnd = null;
             }
         });
-        Refresh();
+        Refresh(closingEditId: id);
         PullStatus();
     }
 
@@ -260,7 +270,7 @@ public sealed class MainViewModel : Observable
         Notify(nameof(HasBanner));
     }
 
-    void OnExternal()
+    void OnTodosReloaded()
     {
         if (Dispatcher.UIThread.CheckAccess())
         {
@@ -275,6 +285,15 @@ public sealed class MainViewModel : Observable
                 PullStatus();
             });
         }
+    }
+
+    void OnStatusChanged()
+    {
+        // 状态文案变化不必重建列表；以前走 OnExternal 会把正在编辑的卡片拆掉。
+        if (Dispatcher.UIThread.CheckAccess())
+            PullStatus();
+        else
+            Dispatcher.UIThread.Post(PullStatus);
     }
 
     void NotifyBanner()
