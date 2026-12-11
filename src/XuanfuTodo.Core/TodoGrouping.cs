@@ -17,7 +17,7 @@ public static class TodoGrouping
         AppSettings settings,
         DateTimeOffset now)
     {
-        var shown = items.Where(item => TodoSchedule.IsShown(item, now)).ToList();
+        var shown = items.Where(item => TodoSchedule.IsShown(item, settings, now)).ToList();
         var visible = shown.Where(item => settings.CompletedMode != CompletedDisplayMode.Hide || !item.Completed).ToList();
         List<TodoItem> parkedDone = new();
         if (settings.CompletedMode == CompletedDisplayMode.MoveToBottom)

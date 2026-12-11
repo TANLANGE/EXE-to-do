@@ -1,0 +1,4 @@
+Linux headless render, not a Windows screenshot.
+Top item is an expired dated window with red alert blink on.
+Bottom item is an active dated same-day window with neon band.
+Blink period is 1 second, on for 0.5 second.

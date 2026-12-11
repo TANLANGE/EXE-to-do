@@ -195,12 +195,15 @@ public sealed class MainViewModel : Observable
                 item.DueAt = due;
                 item.WindowStart = null;
                 item.WindowEnd = null;
+                item.CompletedOn = null;
             }
             else if (item.Kind == TodoSchedule.Window)
             {
                 item.DueAt = null;
                 item.WindowStart = windowStart;
                 item.WindowEnd = windowEnd;
+                if (!TodoSchedule.IsClockOnlyWindow(item))
+                    item.CompletedOn = null;
             }
             else
             {
@@ -455,16 +458,41 @@ public sealed class TodoItemViewModel : Observable
         }
         else if (kind == TodoSchedule.Window)
         {
-            if (!TodoSchedule.TryParseClock(EditWindowStart, out var start)
-                || !TodoSchedule.TryParseClock(EditWindowEnd, out var end)
-                || end <= start)
+            if (!TodoSchedule.TryParseWindowBound(EditWindowStart, out var startBound)
+                || !TodoSchedule.TryParseWindowBound(EditWindowEnd, out var endBound))
             {
-                Fail("时间段请写成 14:00 和 16:00，结束要晚于开始。");
+                Fail("时间段可写成 14:00、2026-12-11 15:00 或 2026-12-11。两端格式要能配对。");
                 return;
             }
 
-            windowStart = TodoSchedule.FormatClock(start);
-            windowEnd = TodoSchedule.FormatClock(end);
+            if (startBound.Kind == WindowBoundKind.Clock && endBound.Kind == WindowBoundKind.Clock)
+            {
+                if (endBound.Clock <= startBound.Clock)
+                {
+                    Fail("只写几点时，结束要晚于开始，而且在同一天。");
+                    return;
+                }
+            }
+            else if (startBound.Kind == WindowBoundKind.Clock || endBound.Kind == WindowBoundKind.Clock)
+            {
+                Fail("一端写了日期时，另一端也要写日期，不能一端只写几点。");
+                return;
+            }
+            else
+            {
+                var startAt = startBound.Absolute;
+                var endAt = endBound.Kind == WindowBoundKind.Date
+                    ? endBound.Absolute.AddDays(1)
+                    : endBound.Absolute;
+                if (endAt <= startAt)
+                {
+                    Fail("带日期的时间段，结束必须晚于开始。");
+                    return;
+                }
+            }
+
+            windowStart = TodoSchedule.FormatWindowBound(startBound);
+            windowEnd = TodoSchedule.FormatWindowBound(endBound);
         }
 
         _owner.CommitEdit(Id, content, due, SelectedChoice?.Id, kind, windowStart, windowEnd);
@@ -475,10 +503,11 @@ public sealed class TodoItemViewModel : Observable
         var kind = TodoSchedule.CanonicalKind(item.Kind);
         if (kind == TodoSchedule.Daily)
             return "每天";
-        if (kind == TodoSchedule.Window
-            && TodoSchedule.TryParseClock(item.WindowStart, out var start)
-            && TodoSchedule.TryParseClock(item.WindowEnd, out var end))
-            return TodoSchedule.FormatClock(start) + "–" + TodoSchedule.FormatClock(end);
+        if (kind == TodoSchedule.Window)
+        {
+            var label = TodoSchedule.DescribeWindow(item);
+            return label.Length == 0 ? "时间段" : label;
+        }
         return item.DueAt == null
             ? ""
             : item.DueAt.Value.ToLocalTime().ToString("M月d日", CultureInfo.InvariantCulture);

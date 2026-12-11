@@ -53,8 +53,8 @@
         <TextBox x:Name="EditContentBox" Classes="ghost" Text="{Binding EditContent}" Watermark="待办内容" />
         <ComboBox ItemsSource="{Binding KindChoices}" SelectedItem="{Binding SelectedKind}" HorizontalAlignment="Stretch" />
         <TextBox x:Name="EditDueBox" Classes="ghost" Text="{Binding EditDue}" Watermark="截止日期 2026-12-31，可留空" IsVisible="{Binding EditingDated}" />
-        <TextBox Classes="ghost" Text="{Binding EditWindowStart}" Watermark="开始时刻 14:00" IsVisible="{Binding EditingWindow}" />
-        <TextBox Classes="ghost" Text="{Binding EditWindowEnd}" Watermark="结束时刻 16:00" IsVisible="{Binding EditingWindow}" />
+        <TextBox Classes="ghost" Text="{Binding EditWindowStart}" Watermark="开始 14:00 或 2026-12-11 15:00" IsVisible="{Binding EditingWindow}" />
+        <TextBox Classes="ghost" Text="{Binding EditWindowEnd}" Watermark="结束 16:00 或 2026-12-12 15:00" IsVisible="{Binding EditingWindow}" />
         <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" HorizontalAlignment="Stretch" />
         <TextBlock Text="{Binding EditError}" Foreground="#FF9BB0" TextWrapping="Wrap" IsVisible="{Binding HasEditError}" />
         <StackPanel Orientation="Horizontal" Spacing="8">

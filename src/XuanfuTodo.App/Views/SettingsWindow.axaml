@@ -14,6 +14,9 @@
       <TextBlock Text="{Binding VersionText}" Opacity="0.7" />
       <ToggleSwitch Content="霓虹旋转边框" IsChecked="{Binding NeonEnabled}" />
       <ToggleSwitch Content="按分类显示" IsChecked="{Binding CategoriesVisible}" />
+      <ToggleSwitch Content="开始之前不显示时间段" IsChecked="{Binding HideWindowBeforeStart}" />
+      <TextBlock Text="开启后，时间段开始前不显示。关闭后，开始前也显示，用普通细色带，不算超时。"
+                 TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
       <TextBlock Text="已完成的事项" Margin="0,6,0,0" />
       <RadioButton GroupName="done" Content="变灰并加删除线" IsChecked="{Binding IsGrayStrike}" />
       <RadioButton GroupName="done" Content="移到列表底部" IsChecked="{Binding IsMoveToBottom}" />

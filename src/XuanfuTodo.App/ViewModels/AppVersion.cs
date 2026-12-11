@@ -11,7 +11,7 @@ public static class AppVersion
             var info = typeof(AppVersion).Assembly
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             if (string.IsNullOrWhiteSpace(info))
-                return "0.1.4";
+                return "0.1.5";
             var plus = info.IndexOf('+');
             if (plus >= 0)
                 info = info[..plus];
