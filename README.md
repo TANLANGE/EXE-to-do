@@ -6,7 +6,7 @@
 
 ## 安装
 
-到 [Releases](https://github.com/TANLANGE/EXE-to-do/releases) 下载 `XuanfuTodo-v0.1.6-x64-setup.exe`，双击安装。默认装到当前用户的 `%LOCALAPPDATA%\悬浮待办`（不会装进 Program Files）。升级不会覆盖已经有的 `data`。悬浮待办正在运行时也可以直接运行安装包：安装程序会先让它正常退出（不行再结束它），装好后自动重新打开。卸载时也会先关闭它，卸载后不再打开。
+到 [Releases](https://github.com/TANLANGE/EXE-to-do/releases) 下载 `XuanfuTodo-v0.1.7-x64-setup.exe`，双击安装。默认装到当前用户的 `%LOCALAPPDATA%\悬浮待办`（不会装进 Program Files）。升级不会覆盖已经有的 `data`。悬浮待办正在运行时也可以直接运行安装包：安装程序会先让它正常退出（不行再结束它），装好后自动重新打开。卸载时也会先关闭它，卸载后不再打开。
 
 不需要单独安装 .NET。需要 64 位 Windows 10（1809 或更新）或 Windows 11。
 
@@ -51,4 +51,4 @@ dotnet test
 ./packaging/publish.sh
 ```
 
-`packaging/publish.sh` 会生成 `artifacts/XuanfuTodo-v0.1.6-x64-setup.exe`。需要本机有 NSIS（`makensis`）。
+`packaging/publish.sh` 会生成 `artifacts/XuanfuTodo-v0.1.7-x64-setup.exe`。需要本机有 NSIS（`makensis`）。

@@ -44,16 +44,25 @@ public partial class TodoCard : UserControl
             _watched.PropertyChanged -= OnItemChanged;
         _watched = vm;
         if (_watched != null)
+        {
             _watched.PropertyChanged += OnItemChanged;
+            // Refresh 复用正在编辑的 VM 时，DataContext 会再绑一次，但 IsEditing 不会再跳变；
+            // 这里补一次聚焦，避免输入框丢焦点后看起来像“编辑被关掉了”。
+            if (_watched.IsEditing)
+                FocusEdit();
+        }
+    }
+
+    void FocusEdit()
+    {
+        DesktopLayer.FocusForTyping();
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => EditContentBox.Focus());
     }
 
     void OnItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(TodoItemViewModel.IsEditing) && _watched?.IsEditing == true)
-        {
-            DesktopLayer.FocusForTyping();
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => EditContentBox.Focus());
-        }
+            FocusEdit();
     }
 
     void OnDoubleTapped(object? sender, TappedEventArgs e)

@@ -1,8 +1,8 @@
-悬浮待办 v0.1.6
+悬浮待办 v0.1.7
 Windows 桌面悬浮待办
 
 【安装】
-1. 下载 XuanfuTodo-v0.1.6-x64-setup.exe。
+1. 下载 XuanfuTodo-v0.1.7-x64-setup.exe。
 2. 双击这个安装包，按提示安装。
 3. 默认装到当前用户目录：
    C:\Users\你的用户名\AppData\Local\悬浮待办
