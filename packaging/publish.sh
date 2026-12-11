@@ -33,7 +33,7 @@ cp "${ROOT}/packaging/README.txt" "${STAGE}/README.txt"
 cp "${ROOT}/packaging/defaults/todos.json" "${STAGE}/data/todos.json"
 cp "${ROOT}/packaging/defaults/settings.json" "${STAGE}/data/settings.json"
 
-SETUP="${ROOT}/artifacts/XuanfuTodo-v0.1.4-x64-setup.exe"
+SETUP="${ROOT}/artifacts/XuanfuTodo-v0.1.5-x64-setup.exe"
 makensis -INPUTCHARSET UTF8 \
   -DSTAGE="${STAGE}" \
   -DOUT="${SETUP}" \

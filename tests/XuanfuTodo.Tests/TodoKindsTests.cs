@@ -11,10 +11,11 @@ public class TodoKindsTests
         return new DateTimeOffset(date, TimeZoneInfo.Local.GetUtcOffset(date));
     }
 
-    static AppSettings Settings() => new()
+    static AppSettings Settings(bool hideBefore = true) => new()
     {
         CategoriesVisible = true,
-        CompletedMode = CompletedDisplayMode.GrayStrike
+        CompletedMode = CompletedDisplayMode.GrayStrike,
+        HideWindowBeforeStart = hideBefore
     };
 
     [Fact]
@@ -119,6 +120,150 @@ public class TodoKindsTests
     }
 
     [Fact]
+    public void Dated_same_day_window_is_active_then_alerts()
+    {
+        var item = new TodoItem
+        {
+            Id = "call",
+            Content = "打电话",
+            Kind = "window",
+            WindowStart = "2026-12-11 14:00",
+            WindowEnd = "2026-12-11 16:00",
+            CreatedAt = Local(2026, 12, 11, 8, 0)
+        };
+
+        Assert.Equal(WindowPhase.Hidden, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 11, 13, 0)));
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 11, 15, 0)));
+        Assert.Equal(WindowPhase.Expired, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 11, 16, 0)));
+        Assert.False(TodoSchedule.IsRepeating(item));
+        Assert.Equal("时段", Assert.Single(TodoGrouping.Build([item], Settings(), Local(2026, 12, 11, 15, 0))).Title);
+        Assert.Equal("已过期", Assert.Single(TodoGrouping.Build([item], Settings(), Local(2026, 12, 11, 17, 0))).Title);
+        Assert.True(TodoSchedule.IsAlert(item, Local(2026, 12, 11, 17, 0)));
+    }
+
+    [Fact]
+    public void Cross_midnight_dated_window_stays_active_and_does_not_rollover()
+    {
+        var item = new TodoItem
+        {
+            Id = "shift",
+            Content = "值班",
+            Kind = "window",
+            WindowStart = "2026-12-11 15:00",
+            WindowEnd = "2026-12-12 15:00",
+            CreatedAt = Local(2026, 12, 11, 8, 0)
+        };
+
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 11, 23, 30)));
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 12, 0, 5)));
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 12, 14, 59)));
+        Assert.Equal(WindowPhase.Expired, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 12, 15, 0)));
+        Assert.False(TodoSchedule.IsAlert(item, Local(2026, 12, 12, 0, 5)));
+
+        TodoSchedule.SetCompleted(item, true, Local(2026, 12, 11, 20, 0));
+        Assert.Null(item.CompletedOn);
+        Assert.False(TodoSchedule.Rollover([item], Local(2026, 12, 12, 0, 1)));
+        Assert.True(item.Completed);
+    }
+
+    [Fact]
+    public void Date_only_window_runs_from_start_midnight_through_end_day()
+    {
+        var item = new TodoItem
+        {
+            Id = "trip",
+            Content = "出差准备",
+            Kind = "window",
+            WindowStart = "2026-12-11",
+            WindowEnd = "2026-12-12",
+            CreatedAt = Local(2026, 12, 10, 8, 0)
+        };
+
+        Assert.Equal(WindowPhase.Hidden, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 10, 23, 0)));
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 11, 0, 0)));
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 12, 23, 59)));
+        Assert.Equal(WindowPhase.Expired, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 13, 0, 0)));
+        Assert.False(TodoSchedule.IsRepeating(item));
+    }
+
+    [Fact]
+    public void Iso_T_separator_parses_as_dated_window()
+    {
+        var item = new TodoItem
+        {
+            Id = "iso",
+            Content = "ISO",
+            Kind = "window",
+            WindowStart = "2026-12-11T14:00",
+            WindowEnd = "2026-12-11T16:00",
+            CreatedAt = Local(2026, 12, 11, 8, 0)
+        };
+        Assert.Equal(WindowPhase.Active, TodoSchedule.GetWindowPhase(item, Local(2026, 12, 11, 15, 0)));
+        Assert.Contains("12月11日", TodoSchedule.DescribeWindow(item));
+    }
+
+    [Fact]
+    public void Hide_before_start_switch_shows_upcoming_window_without_alert()
+    {
+        var item = new TodoItem
+        {
+            Id = "soon",
+            Content = "还没开始",
+            Kind = "window",
+            WindowStart = "18:00",
+            WindowEnd = "19:00",
+            CreatedAt = Local(2026, 12, 10, 8, 0)
+        };
+        var before = Local(2026, 12, 10, 15, 0);
+        Assert.Empty(TodoGrouping.Build([item], Settings(hideBefore: true), before));
+
+        var shown = TodoGrouping.Build([item], Settings(hideBefore: false), before);
+        Assert.Equal("时段", Assert.Single(shown).Title);
+        Assert.Equal("还没开始", shown[0].Items[0].Content);
+        Assert.False(TodoSchedule.IsAlert(item, before));
+        Assert.Equal(WindowPhase.Hidden, TodoSchedule.GetWindowPhase(item, before));
+    }
+
+    [Fact]
+    public void Hide_before_start_also_applies_to_dated_windows()
+    {
+        var item = new TodoItem
+        {
+            Id = "future",
+            Content = "明天的会",
+            Kind = "window",
+            WindowStart = "2026-12-12 10:00",
+            WindowEnd = "2026-12-12 11:00",
+            CreatedAt = Local(2026, 12, 11, 8, 0)
+        };
+        var now = Local(2026, 12, 11, 15, 0);
+        Assert.Empty(TodoGrouping.Build([item], Settings(hideBefore: true), now));
+        var shown = TodoGrouping.Build([item], Settings(hideBefore: false), now);
+        Assert.Equal("时段", Assert.Single(shown).Title);
+        Assert.False(TodoSchedule.IsAlert(item, now));
+    }
+
+    [Fact]
+    public void Clock_only_window_still_rolls_over_after_midnight()
+    {
+        var item = new TodoItem
+        {
+            Id = "slot",
+            Content = "开会",
+            Kind = "window",
+            WindowStart = "14:00",
+            WindowEnd = "16:00",
+            CreatedAt = Local(2026, 12, 10, 8, 0)
+        };
+        TodoSchedule.SetCompleted(item, true, Local(2026, 12, 10, 15, 0));
+        Assert.Equal("2026-12-10", item.CompletedOn);
+        Assert.True(TodoSchedule.IsRepeating(item));
+        Assert.True(TodoSchedule.Rollover([item], Local(2026, 12, 11, 0, 1)));
+        Assert.False(item.Completed);
+        Assert.Null(item.CompletedOn);
+    }
+
+    [Fact]
     public void Dated_overdue_alerts_until_completed()
     {
         var now = Local(2026, 12, 10, 12, 0);
@@ -182,6 +327,37 @@ public class TodoKindsTests
         Assert.Equal("正在开", groups[1].Items[0].Content);
         Assert.Equal(new[] { "今天早上", "今天下午" }, groups[2].Items.Select(item => item.Content).ToArray());
         Assert.DoesNotContain(groups.SelectMany(group => group.Items), item => item.Content == "还没开始");
+    }
+
+    [Fact]
+    public void Upcoming_dated_window_sorts_inside_window_group_when_shown()
+    {
+        var now = Local(2026, 12, 11, 10, 0);
+        var items = new List<TodoItem>
+        {
+            new()
+            {
+                Id = "later-slot",
+                Content = "晚一点",
+                Kind = "window",
+                WindowStart = "2026-12-11 18:00",
+                WindowEnd = "2026-12-11 19:00",
+                CreatedAt = now
+            },
+            new()
+            {
+                Id = "active",
+                Content = "正在",
+                Kind = "window",
+                WindowStart = "2026-12-11 09:00",
+                WindowEnd = "2026-12-11 12:00",
+                CreatedAt = now
+            }
+        };
+        var groups = TodoGrouping.Build(items, Settings(hideBefore: false), now);
+        Assert.Equal("时段", Assert.Single(groups).Title);
+        Assert.Equal(new[] { "正在", "晚一点" }, groups[0].Items.Select(item => item.Content).ToArray());
+        Assert.False(TodoSchedule.IsAlert(items[0], now));
     }
 
     [Fact]

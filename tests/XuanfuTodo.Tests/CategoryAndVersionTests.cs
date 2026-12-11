@@ -187,7 +187,7 @@ public class CategoryAndVersionTests
     public void App_version_is_0_1_0()
     {
         var info = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        Assert.StartsWith("0.1.4", info);
+        Assert.StartsWith("0.1.5", info);
     }
 
     [Fact]

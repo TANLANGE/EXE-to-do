@@ -22,7 +22,7 @@ public class KindsPreviewTests
         Directory.CreateDirectory(dir);
         try
         {
-            var now = new DateTimeOffset(2026, 12, 10, 15, 0, 0, TimeSpan.Zero);
+            var now = new DateTimeOffset(2026, 12, 10, 15, 0, 0, TimeSpan.FromHours(8));
             var todos = new TodoStore(Path.Combine(dir, "todos.json"), poll: TimeSpan.FromHours(1));
             var settings = new SettingsStore(Path.Combine(dir, "settings.json"), poll: TimeSpan.FromHours(1));
             todos.TryUpdate(doc =>
@@ -31,19 +31,21 @@ public class KindsPreviewTests
                 {
                     Id = "open",
                     Content = "给 Alex 准备安装包",
-                    Kind = "dated",
+                    Kind = "window",
                     Completed = false,
                     CreatedAt = now,
-                    DueAt = now
+                    WindowStart = "2026-12-10 14:00",
+                    WindowEnd = "2026-12-10 16:00"
                 });
                 doc.Items.Add(new TodoItem
                 {
                     Id = "late",
                     Content = "交电费",
-                    Kind = "dated",
+                    Kind = "window",
                     Completed = false,
                     CreatedAt = now.AddDays(-2),
-                    DueAt = now.AddDays(-1)
+                    WindowStart = "2026-12-09 09:00",
+                    WindowEnd = "2026-12-09 10:00"
                 });
             });
             var vm = new MainViewModel(todos, settings) { Now = now };
@@ -67,12 +69,13 @@ public class KindsPreviewTests
             Dispatcher.UIThread.RunJobs();
             var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
-            var dest = Path.Combine(FindRepoRoot(), "docs", "kinds-v0.1.4.png");
+            var dest = Path.Combine(FindRepoRoot(), "docs", "kinds-v0.1.5.png");
             frame!.Save(dest);
             File.WriteAllText(
-                Path.Combine(FindRepoRoot(), "docs", "kinds-v0.1.4.txt"),
+                Path.Combine(FindRepoRoot(), "docs", "kinds-v0.1.5.txt"),
                 "Linux headless render, not a Windows screenshot." + Environment.NewLine
-                + "The red border is the lit frame of a blink. The off frame has no glow and no border." + Environment.NewLine
+                + "Top item is an expired dated window with red alert blink on." + Environment.NewLine
+                + "Bottom item is an active dated same-day window with neon band." + Environment.NewLine
                 + "Blink period is 1 second, on for 0.5 second." + Environment.NewLine);
             todos.Dispose();
             settings.Dispose();

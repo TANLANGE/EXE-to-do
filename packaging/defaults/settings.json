@@ -3,6 +3,7 @@
   "revision": 0,
   "neonEnabled": true,
   "categoriesVisible": true,
+  "hideWindowBeforeStart": true,
   "completedMode": "grayStrike",
   "launchAtStartup": false,
   "left": null,

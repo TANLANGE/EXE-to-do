@@ -17,6 +17,7 @@ public sealed class SettingsViewModel : Observable
     bool _loading;
     bool _neon = true;
     bool _categories = true;
+    bool _hideWindowBeforeStart = true;
     bool _startup;
     CompletedDisplayMode _mode = CompletedDisplayMode.GrayStrike;
 
@@ -58,6 +59,12 @@ public sealed class SettingsViewModel : Observable
         set => Set(ref _categories, value);
     }
 
+    public bool HideWindowBeforeStart
+    {
+        get => _hideWindowBeforeStart;
+        set => Set(ref _hideWindowBeforeStart, value);
+    }
+
     public bool LaunchAtStartup
     {
         get => _startup;
@@ -88,10 +95,12 @@ public sealed class SettingsViewModel : Observable
         var doc = _store.Document;
         _neon = doc.NeonEnabled;
         _categories = doc.CategoriesVisible;
+        _hideWindowBeforeStart = doc.HideWindowBeforeStart;
         _startup = doc.LaunchAtStartup;
         _mode = doc.CompletedMode;
         Notify(nameof(NeonEnabled));
         Notify(nameof(CategoriesVisible));
+        Notify(nameof(HideWindowBeforeStart));
         Notify(nameof(LaunchAtStartup));
         NotifyModes();
         Categories.Clear();
@@ -162,6 +171,7 @@ public sealed class SettingsViewModel : Observable
         {
             doc.NeonEnabled = NeonEnabled;
             doc.CategoriesVisible = CategoriesVisible;
+            doc.HideWindowBeforeStart = HideWindowBeforeStart;
             doc.CompletedMode = _mode;
             doc.LaunchAtStartup = LaunchAtStartup;
         });
